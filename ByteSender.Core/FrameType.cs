@@ -6,16 +6,10 @@ namespace ByteSender.Core
 {
     public enum FrameType : byte
     {
-        None = 0, // zepsute dane
-        Hello = 1, // Informacje Bytesender wersja i nazwa
-        FileOffer = 2, // Oferta pliku (nadawca)
-        FileAccept = 3, //akceptacja pliku (odbiorca)
-        FileReject = 4, //odrzucenie pliku (odbiorca)
-        FileChunk = 5, //kawałek pliku
-        FileCancel = 6, //Anulowanie w trakcie
-        FileDone = 7, //ostatni kawałek
-        FileResult = 8, // FileResult wynik sprawdzenia SHA-256 od odbiorcy (OK/BAD)”, bo obecny komentarz tylko powtarza nazwę.
-        Error = 9 // Ramka z błędem
-
+        None = 0x0, //nic
+        Hello = 0x1, Ack = 0x2, Ping = 0x3, Pong = 0x4, Bye = 0x5, Error = 0x6, //sterowanie
+        register = 0x11, PeerInfo = 0x12, //register klient server z kodem, Peerinfo klient adres drugiej osoby
+        KeyExchange = 0x21, //kryptografia
+        FileOffer = 0x31, FileAccept = 0x32, FileReject = 0x33, FileChunk = 0x34, FileCancel = 0x35, FileDone = 0x36, FileResult = 0x37, //pliki
     }
 }

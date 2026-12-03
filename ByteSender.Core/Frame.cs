@@ -43,7 +43,7 @@ namespace ByteSender.Core
                 return false;
             }
 
-            if(Enum.IsDefined((FrameType)data[3])     // → true albo false != true)
+            if(Enum.IsDefined((FrameType)data[3])!=true)
             {
                 return false;
             }

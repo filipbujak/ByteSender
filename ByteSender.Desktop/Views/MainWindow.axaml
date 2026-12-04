@@ -1,0 +1,373 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:ByteSender.Desktop.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="700"
+        x:Class="ByteSender.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="ByteSender"
+        Icon="/Assets/bytesender.ico"
+        Width="1040" Height="720" MinWidth="860" MinHeight="580"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppBackground}">
+
+  <Grid ColumnDefinitions="232,*">
+
+    <!-- ===================== PANEL BOCZNY ===================== -->
+    <Border Grid.Column="0" Background="{DynamicResource SidebarBackground}"
+            BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="16,20,16,16">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="6,0,0,28">
+          <Image Source="/Assets/logo-64.png" Width="36" Height="36" />
+          <TextBlock VerticalAlignment="Center" FontSize="20" FontWeight="Bold"><Run Text="Byte" Foreground="{DynamicResource StrongText}" /><Run Text="Sender" Foreground="{DynamicResource Brand}" /></TextBlock>
+        </StackPanel>
+
+        <!-- Status połączenia na dole panelu -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource NavHover}" CornerRadius="8" Padding="12,10">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Ellipse Width="9" Height="9" Fill="{Binding StatusDotColor}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding SidebarStatus}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="160"
+                       Foreground="{DynamicResource MutedText}" />
+          </StackPanel>
+        </Border>
+
+        <StackPanel Spacing="2">
+          <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsTransferPage}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{StaticResource IconTransfer}" Width="18" Height="18" />
+              <TextBlock Text="Przesyłanie" VerticalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsSettingsPage}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{StaticResource IconSettings}" Width="18" Height="18" />
+              <TextBlock Text="Ustawienia" VerticalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsLogPage}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{StaticResource IconLog}" Width="18" Height="18" />
+              <TextBlock Text="Dziennik" VerticalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- ===================== STRONA: PRZESYŁANIE ===================== -->
+    <ScrollViewer Grid.Column="1" IsVisible="{Binding IsTransferPage}">
+      <StackPanel Margin="32,28,32,32" Spacing="16" MaxWidth="900">
+
+        <!-- Komunikaty (błąd / informacja) -->
+        <Border Classes="card" Padding="14,10" IsVisible="{Binding LastError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                BorderBrush="{DynamicResource Danger}">
+          <TextBlock Text="{Binding LastError}" TextWrapping="Wrap" Foreground="{DynamicResource Danger}" />
+        </Border>
+        <Border Classes="card" Padding="14,10" IsVisible="{Binding LastInfo, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding LastInfo}" TextWrapping="Wrap" Classes="muted" />
+        </Border>
+
+        <!-- NIEPOŁĄCZONY -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsDisconnected}">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="h1" Text="Wyślij pliki bezpośrednio" />
+            <TextBlock Classes="muted" Text="Pliki idą prosto między komputerami, zaszyfrowane end-to-end. Serwer tylko pomaga się znaleźć." />
+          </StackPanel>
+
+          <Border Classes="card">
+            <StackPanel Spacing="14">
+              <TextBlock Classes="h2" Text="Połącz przez kod" />
+              <TextBlock Classes="muted" Text="Wpiszcie ten sam kod na obu komputerach i kliknijcie „Połącz”. Nie macie kodu? Wygeneruj nowy i przekaż go drugiej osobie." />
+              <Grid ColumnDefinitions="*,Auto,Auto" >
+                <TextBox Grid.Column="0" Text="{Binding Code}" Watermark="np. K7QM-3XPA" FontSize="22"
+                         FontFamily="Consolas, Menlo, monospace" Padding="14,8" CornerRadius="8"
+                         HorizontalContentAlignment="Center" />
+                <Button Grid.Column="1" Content="Nowy kod" Command="{Binding NewCodeCommand}" Margin="10,0,0,0"
+                        VerticalAlignment="Stretch" VerticalContentAlignment="Center" CornerRadius="8" />
+                <Button Grid.Column="2" Content="Kopiuj" Command="{Binding CopyCodeCommand}" Margin="8,0,0,0"
+                        VerticalAlignment="Stretch" VerticalContentAlignment="Center" CornerRadius="8" />
+              </Grid>
+              <Button Classes="accent big" Content="Połącz" Command="{Binding ConnectCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <PathIcon Data="{StaticResource IconWifi}" Width="18" Height="18" Foreground="{DynamicResource Brand}" />
+                <TextBlock Classes="h2" Text="W pobliżu" />
+              </StackPanel>
+              <TextBlock Classes="muted" IsVisible="{Binding NearbyEnabled}"
+                         Text="Komputery z ByteSenderem w tej samej sieci (Wi-Fi / LAN). Bez kodu i bez serwera." />
+              <TextBlock Classes="muted" IsVisible="{Binding !NearbyEnabled}"
+                         Text="Tryb „W pobliżu” jest wyłączony w ustawieniach." />
+              <TextBlock Classes="muted" FontStyle="Italic"
+                         IsVisible="{Binding NearbyEnabled}" Text="Szukam urządzeń… Upewnij się, że ByteSender jest otwarty na drugim komputerze w tej samej sieci.">
+                <TextBlock.IsVisible>
+                  <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="NearbyEnabled" />
+                    <Binding Path="!HasNearbyDevices" />
+                  </MultiBinding>
+                </TextBlock.IsVisible>
+              </TextBlock>
+              <ItemsControl ItemsSource="{Binding NearbyDevices}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LanDeviceViewModel">
+                    <Border Background="{DynamicResource NavHover}" CornerRadius="8" Padding="14,10" Margin="0,4">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource BrandSoft}">
+                          <TextBlock Text="{Binding Name[0]}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     FontWeight="Bold" Foreground="{DynamicResource Brand}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding Address}" Classes="muted" FontSize="12" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Połącz" Classes="accent" CornerRadius="8"
+                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ConnectNearbyCommand}"
+                                CommandParameter="{Binding}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- ŁĄCZENIE -->
+        <Border Classes="card" IsVisible="{Binding IsConnecting}" Padding="28">
+          <StackPanel Spacing="16">
+            <TextBlock Classes="h2" Text="Łączenie" />
+            <ProgressBar IsIndeterminate="True" />
+            <TextBlock Text="{Binding ConnectingText}" Classes="muted" />
+            <TextBlock Classes="muted" FontSize="12"
+                       Text="ByteSender próbuje równolegle TCP i UDP (hole punching) – wygrywa to połączenie, które zadziała pierwsze." />
+            <Button Content="Anuluj" Command="{Binding CancelConnectCommand}" HorizontalAlignment="Left" CornerRadius="8" />
+          </StackPanel>
+        </Border>
+
+        <!-- POŁĄCZONY -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsConnected}">
+          <Border Classes="card">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="POŁĄCZONO Z" />
+                <TextBlock Classes="h1" Text="{Binding PeerName}" />
+                <TextBlock Classes="muted" FontSize="12">
+                  <Run Text="{Binding ConnectionDetails}" />
+                  <Run Text="  " />
+                  <Run Text="{Binding PingText}" />
+                </TextBlock>
+                <TextBlock Classes="muted" FontSize="12" Text="{Binding NatText}" />
+                <Border Background="{DynamicResource BrandSoft}" CornerRadius="8" Padding="12,8" Margin="0,6,0,0"
+                        HorizontalAlignment="Left" IsVisible="{Binding IsEncrypted}">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <PathIcon Data="{StaticResource IconLock}" Width="16" Height="16" Foreground="{DynamicResource Brand}" />
+                    <TextBlock VerticalAlignment="Center">
+                      <Run Text="Szyfrowanie end-to-end · kod bezpieczeństwa " />
+                      <Run Text="{Binding SecurityCode}" FontWeight="Bold" FontFamily="Consolas, Menlo, monospace" />
+                    </TextBlock>
+                  </StackPanel>
+                </Border>
+                <TextBlock Classes="muted" FontSize="11" IsVisible="{Binding IsEncrypted}"
+                           Text="Porównajcie kod bezpieczeństwa na obu ekranach. Jeśli jest taki sam, nikt nie podsłuchuje połączenia." />
+                <TextBlock Foreground="{DynamicResource Warning}" IsVisible="{Binding !IsEncrypted}"
+                           Text="Połączenie bez szyfrowania (wyłączone w ustawieniach)." />
+              </StackPanel>
+              <Button Grid.Column="1" Content="Rozłącz" Command="{Binding DisconnectCommand}" VerticalAlignment="Top" CornerRadius="8" />
+            </Grid>
+          </Border>
+
+          <!-- Pytania o przyjęcie plików -->
+          <ItemsControl ItemsSource="{Binding PendingOffers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:PendingOfferViewModel">
+                <Border Classes="card" BorderBrush="{DynamicResource Brand}" BorderThickness="2" Margin="0,0,0,8" Padding="16,12">
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                    <PathIcon Data="{StaticResource IconDown}" Width="22" Height="22" Foreground="{DynamicResource Brand}" />
+                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding FileText}" Classes="muted" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Przyjmij" Classes="accent" Margin="0,0,8,0" CornerRadius="8"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AcceptOfferCommand}" CommandParameter="{Binding}" />
+                    <Button Grid.Column="3" Content="Odrzuć" CornerRadius="8"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RejectOfferCommand}" CommandParameter="{Binding}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- Strefa upuszczania plików -->
+          <Border Name="DropZone" Background="{DynamicResource DropZone}" CornerRadius="12" Padding="24"
+                  BorderBrush="{DynamicResource Brand}" BorderThickness="2" DragDrop.AllowDrop="True">
+            <StackPanel Spacing="10" HorizontalAlignment="Center">
+              <PathIcon Data="{StaticResource IconUp}" Width="34" Height="34" Foreground="{DynamicResource Brand}" />
+              <TextBlock Text="Przeciągnij pliki tutaj" Classes="h2" HorizontalAlignment="Center" />
+              <TextBlock Text="albo" Classes="muted" HorizontalAlignment="Center" />
+              <Button Classes="accent" Content="Wybierz pliki…" Command="{Binding PickAndSendCommand}"
+                      HorizontalAlignment="Center" CornerRadius="8" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- LISTA PRZESYŁAŃ (też po rozłączeniu – historia) -->
+        <Border Classes="card" IsVisible="{Binding HasTransfers}">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBlock Classes="h2" Text="Przesyłane pliki" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Content="Otwórz folder pobranych" Command="{Binding OpenDownloadsCommand}"
+                      Margin="0,0,8,0" CornerRadius="8" />
+              <Button Grid.Column="2" Content="Wyczyść zakończone" Command="{Binding ClearFinishedCommand}" CornerRadius="8" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Transfers}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TransferItemViewModel">
+                  <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="0,12">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource BrandSoft}" VerticalAlignment="Top">
+                        <Panel>
+                          <PathIcon Data="{StaticResource IconUp}" Width="18" Height="18" Foreground="{DynamicResource Brand}" IsVisible="{Binding IsSend}" />
+                          <PathIcon Data="{StaticResource IconDown}" Width="18" Height="18" Foreground="{DynamicResource Brand}" IsVisible="{Binding !IsSend}" />
+                        </Panel>
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="12,0" Spacing="4">
+                        <TextBlock>
+                          <Run Text="{Binding FileName}" FontWeight="SemiBold" />
+                          <Run Text="{Binding SizeText}" Foreground="{DynamicResource MutedText}" FontSize="12" />
+                        </TextBlock>
+                        <ProgressBar Value="{Binding Percent}" Maximum="100" IsIndeterminate="{Binding IsIndeterminate}"
+                                     IsVisible="{Binding IsActive}" />
+                        <TextBlock Text="{Binding StatusText}" FontSize="12" Classes="muted" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button Content="Anuluj" IsVisible="{Binding IsActive}" CornerRadius="8"
+                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CancelTransferCommand}" CommandParameter="{Binding}" />
+                        <Button Content="Pokaż w folderze" IsVisible="{Binding CanOpen}" CornerRadius="8"
+                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenTransferFolderCommand}" CommandParameter="{Binding}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- ===================== STRONA: USTAWIENIA ===================== -->
+    <ScrollViewer Grid.Column="1" IsVisible="{Binding IsSettingsPage}">
+      <StackPanel Margin="32,28,32,32" Spacing="16" MaxWidth="760" HorizontalAlignment="Left">
+        <TextBlock Classes="h1" Text="Ustawienia" />
+
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="h2" Text="To urządzenie" />
+            <StackPanel>
+              <TextBlock Classes="label" Text="Nazwa widoczna dla innych" />
+              <TextBox Text="{Binding SDeviceName}" />
+            </StackPanel>
+            <ToggleSwitch IsChecked="{Binding SVisibleNearby}" OnContent="Widoczne w pobliżu (sieć lokalna)"
+                          OffContent="Niewidoczne w pobliżu (sieć lokalna)" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="h2" Text="Odbieranie plików" />
+            <StackPanel>
+              <TextBlock Classes="label" Text="Folder na odebrane pliki" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox Text="{Binding SDownloadFolder}" />
+                <Button Grid.Column="1" Content="Zmień…" Command="{Binding BrowseFolderCommand}" Margin="8,0,0,0" />
+              </Grid>
+            </StackPanel>
+            <ToggleSwitch IsChecked="{Binding SAskBeforeReceiving}" OnContent="Pytaj przed przyjęciem pliku"
+                          OffContent="Przyjmuj pliki automatycznie" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="h2" Text="Połączenie" />
+            <StackPanel>
+              <TextBlock Classes="label" Text="Serwer spotkań (adres IP albo domena)" />
+              <TextBox Text="{Binding SServerHost}" Watermark="np. mojserwer.duckdns.org" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,12,*,12,*">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="label" Text="Port UDP" />
+                <TextBox Text="{Binding SServerUdpPort}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Classes="label" Text="Port TCP" />
+                <TextBox Text="{Binding SServerTcpPort}" />
+              </StackPanel>
+              <StackPanel Grid.Column="4">
+                <TextBlock Classes="label" Text="Port testu NAT (UDP)" />
+                <TextBox Text="{Binding SServerProbePort}" />
+              </StackPanel>
+            </Grid>
+            <StackPanel>
+              <TextBlock Classes="label" Text="Serwer STUN (puste = nie używaj)" />
+              <TextBox Text="{Binding SStunServer}" />
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Classes="label" Text="Transport" />
+              <ComboBox ItemsSource="{Binding TransportChoices}" SelectedItem="{Binding STransport}" HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <ToggleSwitch IsChecked="{Binding SEncryption}" OnContent="Szyfrowanie end-to-end (ECDH + AES-256-GCM)"
+                          OffContent="Bez szyfrowania (tylko do testów)" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="h2" Text="Wygląd" />
+            <StackPanel>
+              <TextBlock Classes="label" Text="Motyw" />
+              <ComboBox ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding STheme}" MinWidth="240" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Classes="accent big" Content="Zapisz" Command="{Binding SaveSettingsCommand}" />
+          <Button Classes="big" Content="Przywróć domyślne" Command="{Binding ResetSettingsCommand}" />
+          <TextBlock Text="{Binding SettingsSavedText}" VerticalAlignment="Center" Classes="muted" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- ===================== STRONA: DZIENNIK ===================== -->
+    <DockPanel Grid.Column="1" IsVisible="{Binding IsLogPage}" Margin="32,28,32,32">
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Classes="h1" Text="Dziennik" />
+          <TextBlock Classes="muted" Text="Szczegóły nawiązywania połączenia: adresy, typ NAT, hole punching, szyfrowanie." />
+        </StackPanel>
+        <Button Grid.Column="1" Content="Kopiuj" Command="{Binding CopyLogCommand}" Margin="0,0,8,0" VerticalAlignment="Top" />
+        <Button Grid.Column="2" Content="Wyczyść" Command="{Binding ClearLogCommand}" VerticalAlignment="Top" />
+      </Grid>
+      <Border Classes="card" Padding="12">
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding LogEntries}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LogEntryViewModel">
+                <Grid ColumnDefinitions="70,*" Margin="0,2">
+                  <TextBlock Text="{Binding Time}" Classes="muted" FontFamily="Consolas, Menlo, monospace" FontSize="12" />
+                  <SelectableTextBlock Grid.Column="1" Text="{Binding Message}" Foreground="{Binding Color}"
+                                       TextWrapping="Wrap" FontSize="12" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Border>
+    </DockPanel>
+  </Grid>
+</Window>

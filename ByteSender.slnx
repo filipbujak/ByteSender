@@ -2,6 +2,6 @@
   <Project Path="ByteSender.Cli/ByteSender.Cli.csproj" />
   <Project Path="ByteSender.Core/ByteSender.Core.csproj" />
   <Project Path="ByteSender.Server/ByteSender.Server.csproj" />
-  <Project Path="ByteSender/ByteSender.csproj" />
+  <Project Path="ByteSender.Desktop/ByteSender.Desktop.csproj" />
   <Project Path="ByteSenderTests/ByteSenderTests.csproj" />
 </Solution>

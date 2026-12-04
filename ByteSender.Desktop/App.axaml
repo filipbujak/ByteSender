@@ -1,0 +1,123 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ByteSender.Desktop.App"
+             RequestedThemeVariant="Default">
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <!-- Kolory dopasowane do logo: morski (teal) akcent, granatowe tło w trybie ciemnym -->
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="AppBackground" Color="#F4F6FA" />
+          <SolidColorBrush x:Key="SidebarBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="CardBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="CardBorder" Color="#E3E8F0" />
+          <SolidColorBrush x:Key="MutedText" Color="#64748B" />
+          <SolidColorBrush x:Key="StrongText" Color="#0F172A" />
+          <SolidColorBrush x:Key="Brand" Color="#14B8A6" />
+          <SolidColorBrush x:Key="BrandSoft" Color="#E6F7F5" />
+          <SolidColorBrush x:Key="DropZone" Color="#F8FAFC" />
+          <SolidColorBrush x:Key="NavHover" Color="#F1F5F9" />
+          <SolidColorBrush x:Key="Danger" Color="#DC2626" />
+          <SolidColorBrush x:Key="Warning" Color="#D97706" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="AppBackground" Color="#0B1220" />
+          <SolidColorBrush x:Key="SidebarBackground" Color="#0F172A" />
+          <SolidColorBrush x:Key="CardBackground" Color="#131C2E" />
+          <SolidColorBrush x:Key="CardBorder" Color="#1F2A40" />
+          <SolidColorBrush x:Key="MutedText" Color="#94A3B8" />
+          <SolidColorBrush x:Key="StrongText" Color="#E2E8F0" />
+          <SolidColorBrush x:Key="Brand" Color="#2DD4BF" />
+          <SolidColorBrush x:Key="BrandSoft" Color="#12302F" />
+          <SolidColorBrush x:Key="DropZone" Color="#0F1727" />
+          <SolidColorBrush x:Key="NavHover" Color="#18233A" />
+          <SolidColorBrush x:Key="Danger" Color="#F87171" />
+          <SolidColorBrush x:Key="Warning" Color="#FBBF24" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <!-- Proste ikony (ścieżki wektorowe 24×24) -->
+      <StreamGeometry x:Key="IconUp">M12,4 L5,11 L6.4,12.4 L11,7.8 L11,20 L13,20 L13,7.8 L17.6,12.4 L19,11 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconDown">M12,20 L5,13 L6.4,11.6 L11,16.2 L11,4 L13,4 L13,16.2 L17.6,11.6 L19,13 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconLock">M7,10 L7,7 C7,4.2 9.2,2 12,2 C14.8,2 17,4.2 17,7 L17,10 L19,10 L19,22 L5,22 L5,10 Z M9,10 L15,10 L15,7 C15,5.3 13.7,4 12,4 C10.3,4 9,5.3 9,7 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconTransfer">M7,3 L3,7 L7,11 L7,8 L15,8 L15,6 L7,6 Z M17,13 L21,17 L17,21 L17,18 L9,18 L9,16 L17,16 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconSettings">M4,6 L14,6 L14,8 L4,8 Z M18,6 L20,6 L20,8 L18,8 Z M16,4 L16,10 L14,10 L14,4 Z M4,16 L8,16 L8,18 L4,18 Z M12,16 L20,16 L20,18 L12,18 Z M10,14 L12,14 L12,20 L10,20 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconLog">M4,5 L20,5 L20,7 L4,7 Z M4,11 L20,11 L20,13 L4,13 Z M4,17 L14,17 L14,19 L4,19 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconFile">M6,2 L14,2 L20,8 L20,22 L4,22 L4,2 Z M13,3.5 L13,9 L18.5,9 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconWifi">M12,18 C13.1,18 14,18.9 14,20 C14,21.1 13.1,22 12,22 C10.9,22 10,21.1 10,20 C10,18.9 10.9,18 12,18 Z M5.5,12.5 C9.1,9 14.9,9 18.5,12.5 L17.1,13.9 C14.3,11.2 9.7,11.2 6.9,13.9 Z M2,9 C7.5,3.7 16.5,3.7 22,9 L20.6,10.4 C15.8,5.9 8.2,5.9 3.4,10.4 Z M8.9,16 C10.6,14.4 13.4,14.4 15.1,16 L13.7,17.4 C12.8,16.5 11.2,16.5 10.3,17.4 Z</StreamGeometry>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#0D9488" />
+        <ColorPaletteResources x:Key="Dark" Accent="#14B8A6" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <!-- Karta: zaokrąglona ramka na treść -->
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="20" />
+    </Style>
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource StrongText}" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource StrongText}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+
+    <!-- Przyciski nawigacji w panelu bocznym -->
+    <Style Selector="RadioButton.nav">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="bg" Background="Transparent" CornerRadius="8" Padding="12,10">
+            <ContentPresenter Content="{TemplateBinding Content}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
+      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="RadioButton.nav:pointerover /template/ Border#bg">
+      <Setter Property="Background" Value="{DynamicResource NavHover}" />
+    </Style>
+    <Style Selector="RadioButton.nav:checked /template/ Border#bg">
+      <Setter Property="Background" Value="{DynamicResource BrandSoft}" />
+    </Style>
+    <Style Selector="RadioButton.nav:checked">
+      <Setter Property="Foreground" Value="{DynamicResource Brand}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.big">
+      <Setter Property="Padding" Value="24,10" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ProgressBar">
+      <Setter Property="MinHeight" Value="6" />
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+  </Application.Styles>
+</Application>

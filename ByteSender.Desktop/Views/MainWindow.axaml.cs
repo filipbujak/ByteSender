@@ -97,6 +97,12 @@ public partial class MainWindow : Window, IUiServices
         if (Clipboard != null) await Clipboard.SetTextAsync(text);
     }
 
+    public void BringToFront()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
     public async Task OpenFolderAsync(string path)
     {
         await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path));

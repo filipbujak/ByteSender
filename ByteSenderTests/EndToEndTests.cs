@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using ByteSender.Core;
 using ByteSender.Server;
 
@@ -132,6 +132,19 @@ namespace ByteSenderTests
             Assert.Equal(TransferState.Cancelled, result.State);
             await Task.Delay(300);
             Assert.Empty(Directory.GetFiles(Path.Combine(_dir, "b"), "*.part"));
+        }
+
+        [Fact]
+        public async Task ServerDown_ConnectFailsQuickly_InsteadOfHanging()
+        {
+            // Serwer spotkań nie działa: aplikacja ma szybko zgłosić błąd, a nie zawiesić się w teście NAT
+            var opts = Options("Ala", TransportMode.Auto);
+            opts.ServerUdpPort = 9;  // nikt tu nie słucha
+            opts.ServerTcpPort = 9;
+            opts.ServerProbePort = 10;
+            var ex = await Assert.ThrowsAsync<ConnectException>(() =>
+                Connector.ConnectAsync(PairingCode.Generate(), opts).WaitAsync(TimeSpan.FromSeconds(15)));
+            Assert.Contains("nie odpowiada", ex.Message);
         }
 
         [Fact]

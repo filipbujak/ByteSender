@@ -65,6 +65,12 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<LanDeviceViewModel> NearbyDevices { get; } = [];
     public ObservableCollection<LogEntryViewModel> LogEntries { get; } = [];
     [ObservableProperty] private bool _hasTransfers;
+
+    // Prośba o połączenie "W pobliżu" czekająca na decyzję użytkownika
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasIncomingRequest))]
+    private string? _incomingRequestText;
+    public bool HasIncomingRequest => IncomingRequestText != null;
+    private TaskCompletionSource<bool>? _incomingDecision;
     [ObservableProperty] private bool _hasNearbyDevices;
     public bool NearbyEnabled => _settings.VisibleNearby;
 
@@ -110,6 +116,15 @@ public partial class MainViewModel : ObservableObject
     public void Start()
     {
         App.ApplyTheme(_settings.Theme);
+        // Pierwsze uruchomienie wydanej wersji (jeden plik .exe) – skrót na pulpicie
+        if (!_settings.DesktopShortcutCreated && DesktopShortcut.IsSupported && DesktopShortcut.IsPublishedApp)
+        {
+            if (DesktopShortcut.TryCreate(out _))
+            {
+                _settings.DesktopShortcutCreated = true;
+                try { _settings.Save(); } catch (Exception ex) { Log.Warn($"Nie zapisałem ustawień: {ex.Message}"); }
+            }
+        }
         Code = PairingCode.Generate();
         RestartNearby();
     }
@@ -145,7 +160,11 @@ public partial class MainViewModel : ObservableObject
         try
         {
             var status = new Progress<string>(s => ConnectingText = s); // Progress wraca do wątku okna sam
-            var conn = await Connector.ConnectAsync(Code, _settings.ToConnectOptions(), status, _connectCts.Token);
+            // Całe łączenie poza wątkiem okna – sieć nigdy nie może zablokować interfejsu
+            string code = Code;
+            var options = _settings.ToConnectOptions();
+            var token = _connectCts.Token;
+            var conn = await Task.Run(() => Connector.ConnectAsync(code, options, status, token), token);
             StartSession(conn);
         }
         catch (OperationCanceledException)
@@ -169,18 +188,77 @@ public partial class MainViewModel : ObservableObject
         LastError = null;
         State = ConnectionState.Connecting;
         ConnectingText = $"Łączenie z „{device.Name}” w sieci lokalnej…";
-        _lan.AcceptIncoming = false;
+        var lan = _lan;
+        lan.AcceptIncoming = false;
+        _connectCts = new CancellationTokenSource();
         try
         {
-            StartSession(await _lan.ConnectAsync(device.Device));
+            var status = new Progress<string>(s => ConnectingText = s);
+            var token = _connectCts.Token;
+            StartSession(await Task.Run(() => lan.ConnectAsync(device.Device, status, token), token));
+        }
+        catch (OperationCanceledException)
+        {
+            State = ConnectionState.Disconnected;
+            lan.AcceptIncoming = true;
         }
         catch (Exception ex)
         {
             State = ConnectionState.Disconnected;
             LastError = ex.Message;
-            _lan.AcceptIncoming = true;
+            lan.AcceptIncoming = true;
         }
     }
+
+    // ================= potwierdzanie połączeń "W pobliżu" =================
+
+    // Wywoływane przez LanService (z innego wątku), gdy ktoś z sieci lokalnej chce się połączyć
+    private async Task<bool> ConfirmIncomingAsync(string peerName, System.Net.IPAddress address, CancellationToken ct)
+    {
+        var decision = await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            // Zajęci (łączymy się / połączeni) albo już pytamy o kogoś innego – odmawiamy od razu
+            if (State != ConnectionState.Disconnected || _incomingDecision != null) return null;
+            _incomingDecision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            IncomingRequestText = $"„{peerName}” ({address}) chce się z Tobą połączyć";
+            Page = 0;
+            Ui?.BringToFront();
+            return _incomingDecision;
+        });
+        if (decision == null) return false;
+        try
+        {
+            using var reg = ct.Register(() => decision.TrySetResult(false));
+            return await decision.Task;
+        }
+        finally
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (_incomingDecision == decision)
+                {
+                    _incomingDecision = null;
+                    IncomingRequestText = null;
+                }
+            });
+        }
+    }
+
+    public bool CanCreateShortcut => DesktopShortcut.IsSupported;
+
+    [RelayCommand]
+    private void CreateShortcut()
+    {
+        SettingsSavedText = DesktopShortcut.TryCreate(out var error)
+            ? "Skrót „ByteSender” jest na pulpicie ✓"
+            : $"Nie udało się utworzyć skrótu: {error}";
+    }
+
+    [RelayCommand]
+    private void AcceptIncoming() => _incomingDecision?.TrySetResult(true);
+
+    [RelayCommand]
+    private void RejectIncoming() => _incomingDecision?.TrySetResult(false);
 
     private void StartSession(PeerConnection conn)
     {
@@ -322,6 +400,7 @@ public partial class MainViewModel : ObservableObject
         try
         {
             var lan = new LanService(_settings.DeviceName, _settings.Encryption) { AcceptIncoming = State == ConnectionState.Disconnected };
+            lan.ConfirmIncoming = ConfirmIncomingAsync;
             lan.DevicesChanged += () => Dispatcher.UIThread.Post(() => RefreshDevices(lan));
             lan.IncomingConnection += conn => Dispatcher.UIThread.Post(() =>
             {
@@ -382,6 +461,7 @@ public partial class MainViewModel : ObservableObject
             AskBeforeReceiving = SAskBeforeReceiving,
             VisibleNearby = SVisibleNearby,
             Theme = STheme?.Value ?? ThemeMode.System,
+            DesktopShortcutCreated = _settings.DesktopShortcutCreated,
         };
         try
         {

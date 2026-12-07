@@ -21,6 +21,8 @@ public sealed class LanService : IAsyncDisposable
 {
     private static readonly TimeSpan AnnounceInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan DeviceTimeout = TimeSpan.FromSeconds(7);
+    // Tyle czasu druga osoba ma na kliknięcie "Przyjmij"
+    public static readonly TimeSpan ConfirmTimeout = TimeSpan.FromSeconds(60);
 
     private readonly string _clientId = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
     private readonly Dictionary<string, LanDevice> _devices = [];
@@ -37,6 +39,10 @@ public sealed class LanService : IAsyncDisposable
 
     public event Action? DevicesChanged;
     public event Action<PeerConnection>? IncomingConnection;
+
+    // Pytanie do użytkownika: "„nazwa” (adres) chce się połączyć – przyjąć?".
+    // Brak obsługi = przyjmujemy automatycznie. Token kończy się po ConfirmTimeout.
+    public Func<string, IPAddress, CancellationToken, Task<bool>>? ConfirmIncoming { get; set; }
 
     public LanService(string deviceName, bool encrypt)
     {
@@ -157,6 +163,24 @@ public sealed class LanService : IAsyncDisposable
                     var select = await conn.ReceiveAsync(timeout.Token);
                     if (select?.Type != FrameType.Select) throw new InvalidDataException("brak Select");
 
+                    // Użytkownik musi potwierdzić połączenie
+                    bool accepted = true;
+                    if (ConfirmIncoming is { } confirm)
+                    {
+                        using var ask = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+                        ask.CancelAfter(ConfirmTimeout);
+                        try { accepted = await confirm(hello.Name, conn.RemoteEndPoint.Address, ask.Token); }
+                        catch (OperationCanceledException) when (!_cts.IsCancellationRequested) { accepted = false; }
+                    }
+                    if (!accepted)
+                    {
+                        Log.Info($"„W pobliżu”: odrzucono połączenie od {hello.Name} ({conn.RemoteEndPoint})");
+                        try { await conn.SendAsync(Json.ToFrame(FrameType.Error, new ErrorMessage($"„{DeviceName}” nie przyjął połączenia.")), _cts.Token); }
+                        catch (Exception) { }
+                        throw new OperationCanceledException("odrzucono");
+                    }
+                    await conn.SendAsync(new Frame { Type = FrameType.LanAccept }, _cts.Token);
+
                     string? code = await SessionSetup.SecureAsync(conn, Encrypt || hello.WantsEncryption, "lan", _cts.Token);
                     Log.Ok($"„W pobliżu”: {hello.Name} połączył się z nami ({conn.RemoteEndPoint})");
                     IncomingConnection?.Invoke(new PeerConnection
@@ -179,7 +203,7 @@ public sealed class LanService : IAsyncDisposable
     }
 
     // My łączymy się z urządzeniem z listy
-    public async Task<PeerConnection> ConnectAsync(LanDevice device, CancellationToken ct = default)
+    public async Task<PeerConnection> ConnectAsync(LanDevice device, IProgress<string>? status = null, CancellationToken ct = default)
     {
         var sw = Stopwatch.StartNew();
         TcpFrameConnection? conn = null;
@@ -190,7 +214,27 @@ public sealed class LanService : IAsyncDisposable
             conn = await TcpFrameConnection.ConnectAsync(device.Address.ToString(), device.TcpPort, timeout.Token);
             var hello = await SessionSetup.ExchangeHelloAsync(conn, new HelloMessage(_clientId, DeviceName, Encrypt), timeout.Token);
             await conn.SendAsync(new Frame { Type = FrameType.Select }, timeout.Token);
-            string? code = await SessionSetup.SecureAsync(conn, Encrypt || hello.WantsEncryption, "lan", timeout.Token);
+
+            // Czekamy, aż druga osoba kliknie "Przyjmij"
+            status?.Report($"Czekam, aż „{hello.Name}” przyjmie połączenie…");
+            using (var answerTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                answerTimeout.CancelAfter(ConfirmTimeout + TimeSpan.FromSeconds(5));
+                Frame? answer;
+                try { answer = await conn.ReceiveAsync(answerTimeout.Token); }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    throw new ConnectException($"„{hello.Name}” nie odpowiedział na prośbę o połączenie.");
+                }
+                if (answer?.Type == FrameType.Error)
+                    throw new ConnectException(Json.FromBytes<ErrorMessage>(answer.Payload)?.Message ?? $"„{hello.Name}” nie przyjął połączenia.");
+                if (answer?.Type != FrameType.LanAccept)
+                    throw new ConnectException($"„{hello.Name}” nie przyjął połączenia.");
+            }
+
+            using var secureTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            secureTimeout.CancelAfter(TimeSpan.FromSeconds(10));
+            string? code = await SessionSetup.SecureAsync(conn, Encrypt || hello.WantsEncryption, "lan", secureTimeout.Token);
             return new PeerConnection
             {
                 Channel = conn,
@@ -206,6 +250,7 @@ public sealed class LanService : IAsyncDisposable
         {
             if (conn != null) await conn.DisposeAsync();
             if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+            if (ex is ConnectException) throw;
             throw new ConnectException($"Nie mogę połączyć się z „{device.Name}” ({device.Address}): {ex.Message}", ex);
         }
     }

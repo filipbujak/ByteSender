@@ -121,6 +121,21 @@
 
         <!-- NIEPOŁĄCZONY -->
         <StackPanel Spacing="16" IsVisible="{Binding IsDisconnected}">
+          <!-- Prośba o połączenie "W pobliżu" -->
+          <Border Classes="card" BorderBrush="{DynamicResource Brand}" BorderThickness="2" Padding="16,12"
+                  IsVisible="{Binding HasIncomingRequest}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+              <PathIcon Data="{StaticResource IconWifi}" Width="22" Height="22" Foreground="{DynamicResource Brand}" />
+              <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding IncomingRequestText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="Połączenie w sieci lokalnej (W pobliżu)" Classes="muted" />
+              </StackPanel>
+              <Button Grid.Column="2" Content="Przyjmij" Classes="accent" Margin="0,0,8,0" CornerRadius="8"
+                      Command="{Binding AcceptIncomingCommand}" />
+              <Button Grid.Column="3" Content="Odrzuć" CornerRadius="8" Command="{Binding RejectIncomingCommand}" />
+            </Grid>
+          </Border>
+
           <StackPanel Spacing="4">
             <TextBlock Classes="h1" Text="Wyślij pliki bezpośrednio" />
             <TextBlock Classes="muted" Text="Pliki idą prosto między komputerami, zaszyfrowane end-to-end. Serwer tylko pomaga się znaleźć." />
@@ -383,6 +398,8 @@
               <TextBlock Classes="label" Text="Motyw" />
               <ComboBox ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding STheme}" MinWidth="240" />
             </StackPanel>
+            <Button Content="Utwórz skrót na pulpicie" Command="{Binding CreateShortcutCommand}"
+                    IsVisible="{Binding CanCreateShortcut}" CornerRadius="8" />
           </StackPanel>
         </Border>
 

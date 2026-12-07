@@ -35,4 +35,5 @@ public enum FrameType : byte
 
     // 0x4_ – tryb "W pobliżu"
     LanAnnounce = 0x41, // rozgłoszenie w sieci lokalnej: "jestem tu, nazywam się ..."
+    LanAccept = 0x42,   // odbiorca potwierdził przychodzące połączenie "W pobliżu"
 }

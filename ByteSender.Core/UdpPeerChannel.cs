@@ -137,6 +137,7 @@ public sealed class UdpPeerChannel : IFrameChannel
         {
             while (!_established.Task.IsCompleted)
             {
+                linked.Token.ThrowIfCancellationRequested(); // Task.Delay z anulowanym tokenem nie czeka – bez tego pętla by się kręciła
                 IPEndPoint? peer;
                 bool seen;
                 lock (_lock) { peer = _peer; seen = _seenPeer; }

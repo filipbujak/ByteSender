@@ -188,7 +188,7 @@ static async Task<int> LanSendAsync(CliOptions o, CancellationToken ct)
         return 1;
     }
 
-    var conn = await lan.ConnectAsync(device, ct);
+    var conn = await lan.ConnectAsync(device, ct: ct);
     await using var session = NewSession(conn, o);
     PrintConnected(conn);
     session.Start();

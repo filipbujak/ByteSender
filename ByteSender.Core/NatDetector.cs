@@ -44,6 +44,9 @@ public static class NatDetector
         {
             while (true)
             {
+                // Wysyłka UDP połyka anulowanie, a WaitToReadAsync z anulowanym tokenem kończy się od razu –
+                // bez tego sprawdzenia pętla kręciłaby się bez końca, gdy serwer nie odpowiada.
+                linked.Token.ThrowIfCancellationRequested();
                 bool done = mappedMain != null && mappedProbe != null && otherPort && (stunServer == null || stun != null);
                 if (done) break;
 

@@ -21,6 +21,8 @@ public sealed class AppSettings
     public bool AskBeforeReceiving { get; set; } = true;
     public bool VisibleNearby { get; set; } = true;
     public ThemeMode Theme { get; set; } = ThemeMode.System;
+    // Skrót na pulpicie tworzymy sam tylko raz – jeśli użytkownik go usunie, nie wraca
+    public bool DesktopShortcutCreated { get; set; }
 
     public static string DefaultDownloadFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "ByteSender");

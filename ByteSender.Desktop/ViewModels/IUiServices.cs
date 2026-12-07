@@ -8,4 +8,5 @@ public interface IUiServices
     Task<string?> PickFolderAsync();
     Task CopyTextAsync(string text);
     Task OpenFolderAsync(string path);
+    void BringToFront();
 }

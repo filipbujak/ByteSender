@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Wersja z taga
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-dev"; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Testy
+        run: dotnet test ByteSenderTests -c Release
+
+      - name: Aplikacja Windows (win-x64, jeden plik)
+        run: >
+          dotnet publish ByteSender.Desktop -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=none -p:Version=${{ env.VERSION }} -o out/win
+
+      - name: Serwer Linux (linux-x64, jeden plik)
+        run: >
+          dotnet publish ByteSender.Server -c Release -r linux-x64 --self-contained
+          -p:PublishSingleFile=true -p:DebugType=none
+          -p:Version=${{ env.VERSION }} -o out/linux
+
+      - name: Pliki do wydania
+        run: |
+          mkdir dist
+          cp out/win/ByteSender.exe "dist/ByteSender-${VERSION}-win-x64.exe"
+          cp out/linux/ByteSender.Server "dist/ByteSender.Server-${VERSION}-linux-x64"
+          chmod +x dist/ByteSender.Server-*
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bytesender-${{ env.VERSION }}
+          path: dist/*
+
+      - name: GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

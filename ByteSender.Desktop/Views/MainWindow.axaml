@@ -10,7 +10,58 @@
         Icon="/Assets/bytesender.ico"
         Width="1040" Height="720" MinWidth="860" MinHeight="580"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource AppBackground}">
+        Background="{DynamicResource AppBackground}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1">
+  <!-- Własny pasek tytułu zamiast systemowego: okno rysuje się na całej powierzchni (ExtendClientArea...),
+       a przyciski minimalizuj / maksymalizuj / zamknij są nasze (MainWindow.axaml.cs) -->
+
+  <Window.Styles>
+    <Style Selector="Button.caption">
+      <Setter Property="Width" Value="46" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.caption:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource NavHover}" />
+    </Style>
+    <Style Selector="Button.caption.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#E81123" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+  <!-- PASEK TYTUŁU: przeciąganie okna, dwuklik = maksymalizuj -->
+  <Border DockPanel.Dock="Top" Name="TitleBar" Height="36" Background="{DynamicResource SidebarBackground}"
+          BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1">
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False">
+        <Image Source="/Assets/logo-64.png" Width="16" Height="16" />
+        <TextBlock Text="ByteSender" FontSize="12" Foreground="{DynamicResource MutedText}" VerticalAlignment="Center" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <Button Classes="caption" Name="MinimizeButton" ToolTip.Tip="Minimalizuj">
+          <Path Data="M0,0 L10,0" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" Width="10" Height="1" />
+        </Button>
+        <Button Classes="caption" Name="MaximizeButton" ToolTip.Tip="Maksymalizuj">
+          <Path Name="MaximizeIcon" Data="M0.5,0.5 L9.5,0.5 L9.5,9.5 L0.5,9.5 Z" Stroke="{Binding $parent[Button].Foreground}"
+                StrokeThickness="1" Width="10" Height="10" />
+        </Button>
+        <Button Classes="caption close" Name="CloseButton" ToolTip.Tip="Zamknij">
+          <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2" Width="10" Height="10" />
+        </Button>
+      </StackPanel>
+    </Grid>
+  </Border>
+
 
   <Grid ColumnDefinitions="232,*">
 
@@ -370,4 +421,5 @@
       </Border>
     </DockPanel>
   </Grid>
+  </DockPanel>
 </Window>

@@ -53,9 +53,11 @@ Wyniki (czas połączenia, RTT, MB/s, retransmisje) są dopisywane do `wyniki.cs
 
 ```
 dotnet publish ByteSender.Server -c Release -r linux-x64 --self-contained -o publish-server
-./ByteSender.Server [--udp 47001] [--tcp 47002] [--probe 47003]
+./ByteSender.Server [--udp 20162] [--tcp 20162] [--probe 30162]
 ```
-Na routerze przekieruj: **UDP 47001**, **UDP 47003**, **TCP 47002**.
+Na routerze przekieruj: **UDP 20162**, **UDP 30162**, **TCP 20162**.
+
+Domyślnie aplikacja łączy się z serwerem `witold162.mikrus.xyz` (UDP 20162, TCP 20162, test NAT UDP 30162). Adres i porty można zmienić w ustawieniach.
 
 ## Jak to działa (skrót)
 

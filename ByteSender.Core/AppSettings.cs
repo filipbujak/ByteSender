@@ -39,13 +39,40 @@ public sealed class AppSettings
         try
         {
             if (File.Exists(SettingsPath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsPath), JsonOptions) ?? new();
+            {
+                var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsPath), JsonOptions) ?? new();
+                settings.MigrateServerDefaults();
+                return settings;
+            }
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
             Log.Warn($"Nie mogę wczytać ustawień ({ex.Message}) – używam domyślnych");
         }
         return new();
+    }
+
+    // Starsze wersje zapisywały serwer 127.0.0.1:47001/47002/47003 (albo puste pola).
+    // Takie wartości traktujemy jako "nieustawione" i podmieniamy na aktualny serwer domyślny,
+    // ale własny adres wpisany przez użytkownika zostaje nietknięty.
+    private void MigrateServerDefaults()
+    {
+        bool emptyHost = string.IsNullOrWhiteSpace(ServerHost);
+        bool legacyDefaults = ServerHost?.Trim() == Protocol.LegacyDefaultServer
+                              && ServerUdpPort == Protocol.LegacyDefaultUdpPort
+                              && ServerTcpPort == Protocol.LegacyDefaultTcpPort
+                              && ServerProbePort == Protocol.LegacyDefaultProbePort;
+        if (emptyHost || legacyDefaults)
+        {
+            ServerHost = Protocol.DefaultServer;
+            ServerUdpPort = Protocol.DefaultUdpPort;
+            ServerTcpPort = Protocol.DefaultTcpPort;
+            ServerProbePort = Protocol.DefaultProbePort;
+            return;
+        }
+        if (ServerUdpPort is <= 0 or > 65535) ServerUdpPort = Protocol.DefaultUdpPort;
+        if (ServerTcpPort is <= 0 or > 65535) ServerTcpPort = Protocol.DefaultTcpPort;
+        if (ServerProbePort is <= 0 or > 65535) ServerProbePort = Protocol.DefaultProbePort;
     }
 
     public void Save()

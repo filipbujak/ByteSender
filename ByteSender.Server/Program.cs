@@ -2,8 +2,8 @@ using ByteSender.Core;
 using ByteSender.Server;
 
 // ByteSender – serwer spotkań
-// Użycie: ByteSender.Server [--udp 47001] [--tcp 47002] [--probe 47003]
-// Na routerze trzeba przekierować: UDP 47001, UDP 47003, TCP 47002 na komputer z serwerem.
+// Użycie: ByteSender.Server [--udp 20162] [--tcp 20162] [--probe 30162]
+// Trzeba otworzyć/przekierować: UDP 20162, UDP 30162, TCP 20162 na komputer z serwerem.
 
 int udpPort = Protocol.DefaultUdpPort, tcpPort = Protocol.DefaultTcpPort, probePort = Protocol.DefaultProbePort;
 for (int i = 0; i < args.Length - 1; i++)
